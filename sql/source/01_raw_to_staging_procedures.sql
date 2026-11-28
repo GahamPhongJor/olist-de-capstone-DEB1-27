@@ -32,6 +32,12 @@ CREATE TABLE staging.sellers (
     state                CHAR(2)
 );
 
+create table staging.category_translation(
+	product_category_name 			text primary key,
+	product_category_name_english	text
+	);
+
+
 CREATE TABLE staging.products (
     product_id           TEXT PRIMARY KEY,
     category_pt          TEXT,
@@ -118,6 +124,26 @@ BEGIN
     GET DIAGNOSTICS v_rows = ROW_COUNT;--how many rows the last INSERT, UPDATE or DELETE affected.
     RAISE NOTICE 'staging.sellers: % rows loaded', v_rows;--The message level /Send a message (or an error) from PL/pgSQL
 END $$;
+
+
+--category_translation -------------------------------------
+create or replace procedure staging.load_category_translation()
+language plpgsql as $$ 
+declare v_rows int;
+begin 
+	truncate staging.category_translation;
+
+	insert into staging.category_translation
+	select distinct on (product_category_name)
+		product_category_name,
+		initcap(trim(product_category_name_english))
+	from raw.category_translation
+	where product_category_name is not null;
+	
+    GET DIAGNOSTICS v_rows = ROW_COUNT;--how many rows the last INSERT, UPDATE or DELETE affected.
+    RAISE NOTICE 'staging.category_translation: % rows loaded', v_rows;--The message level /Send a message (or an error) from PL/pgSQL
+END $$;
+
 
 -- ---- products (join translation table) ------------------------------
 CREATE OR REPLACE PROCEDURE staging.load_products()
@@ -245,6 +271,7 @@ BEGIN
 
     CALL staging.load_customers();
     CALL staging.load_sellers();
+	CALL staging.load_category_translation();
     CALL staging.load_products();
     CALL staging.load_orders();
     CALL staging.load_order_items();
