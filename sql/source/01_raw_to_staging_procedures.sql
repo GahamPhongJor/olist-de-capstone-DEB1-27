@@ -15,7 +15,7 @@ CREATE SCHEMA IF NOT EXISTS staging;
 -- 1. TARGET TABLES (proper data types, run once)
 -- ---------------------------------------------------------------------
 DROP TABLE IF EXISTS staging.order_items, staging.reviews, staging.orders,
-                     staging.products, staging.sellers, staging.customers CASCADE;
+                     staging.products, staging.sellers, staging.customers, staging.category_translation CASCADE;
 
 CREATE TABLE staging.customers (
     customer_id          TEXT PRIMARY KEY,

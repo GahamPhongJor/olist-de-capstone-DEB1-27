@@ -4,6 +4,7 @@ CALL staging.run_etl();
 CREATE SCHEMA IF NOT EXISTS dw;
 
 TRUNCATE dw.fact_order_items, dw.dim_product,dw.dim_customer, dw.dim_date, dw.dim_seller;
+
 -- dim_customer
 CREATE table IF NOT EXISTS  dw.dim_customer (
   customer_key  INT GENERATED ALWAYS
@@ -145,3 +146,40 @@ LEFT JOIN dw.dim_seller ds ON ds.seller_id = oi.seller_id;
 
 select * from dw.fact_order_items 
 select * from staging.sellers
+
+
+
+SELECT d.year, d.month, d.month_name,
+       p.category_en,
+       SUM(f.price) AS revenue
+FROM dw.fact_order_items f
+JOIN dw.dim_date    d
+  ON d.date_key = f.purchase_date_key
+JOIN dw.dim_product p
+  ON p.product_key = f.product_key
+WHERE f.order_status <> 'canceled'
+GROUP BY d.year, d.month, d.month_name,
+         p.category_en
+ORDER BY d.year, d.month, revenue DESC;
+
+
+SELECT c.state,
+       COUNT(DISTINCT f.order_id) AS orders,
+       ROUND(100.0 * COUNT(DISTINCT f.order_id)
+             FILTER (WHERE f.delivered_date_key
+                         > f.estimated_date_key)
+             / COUNT(DISTINCT f.order_id), 1)
+         AS late_pct
+FROM dw.fact_order_items f
+JOIN dw.dim_customer c
+  ON c.customer_key = f.customer_key
+WHERE f.order_status = 'delivered'
+  AND f.delivered_date_key <> -1
+GROUP BY c.state
+ORDER BY late_pct DESC;
+
+select * from staging.products p 
+
+CALL staging.run_etl()
+
+CALL dw.run_dw_load(NULL)
