@@ -64,8 +64,7 @@ CREATE TABLE IF NOT EXISTS dw.dim_product (
     product_id          VARCHAR NOT NULL UNIQUE,
     category_pt         VARCHAR,
     category_en         VARCHAR,
-    weight_g            INT,
-    photos_qty          INT
+    weight_g            INT
 );
 
 -- grain: one row per payment type (key assigned by the load, not identity)
@@ -197,12 +196,11 @@ BEGIN
     FROM staging.sellers;
 
     -- staging.products already carries the English category (category_en)
-    INSERT INTO dw.dim_product (product_id, category_pt, category_en, weight_g, photos_qty)
+    INSERT INTO dw.dim_product (product_id, category_pt, category_en, weight_g)
     SELECT product_id,
            COALESCE(category_pt, 'unknown'),
            COALESCE(category_en, category_pt, 'unknown'),
-           weight_g,
-           product_photos_qty
+           weight_g
     FROM staging.products;
 
     -- NOTE: staging has no payments table yet, so payments come from raw.
@@ -256,6 +254,8 @@ BEGIN
     LEFT JOIN dw.dim_date      d_del ON d_del.full_date = o.delivered_customer_ts::DATE
     LEFT JOIN dw.dim_date      d_est ON d_est.full_date = o.estimated_delivery_ts::DATE;
 
+
+	-- load fact_payments
     INSERT INTO dw.fact_payments (order_id, payment_sequential, customer_key, payment_type_key,
                                   purchase_date_key, payment_installments, payment_value)
     SELECT p.order_id,

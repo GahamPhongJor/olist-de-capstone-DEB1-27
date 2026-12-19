@@ -182,4 +182,8 @@ select * from staging.products p
 
 CALL staging.run_etl()
 
+CALL dw.load_dw()
 CALL dw.run_dw_load(NULL)
+select * from staging.etl_log
+SELECT * FROM dw.check_dw();
+SELECT * FROM staging.etl_log ORDER BY log_id DESC LIMIT 5;

@@ -59,23 +59,21 @@ BEGIN
           (EXCLUDED.zip_code_prefix, EXCLUDED.city, EXCLUDED.state);
 
     -- dim_product (natural key: product_id)
-    INSERT INTO dw.dim_product (product_id, category_pt, category_en, weight_g, photos_qty)
+    INSERT INTO dw.dim_product (product_id, category_pt, category_en, weight_g)
     SELECT product_id,
            COALESCE(category_pt, 'unknown'),
            COALESCE(category_en, category_pt, 'unknown'),
-           weight_g,
-           product_photos_qty
+           weight_g
     FROM staging.products
     ON CONFLICT (product_id) DO UPDATE
     SET category_pt = EXCLUDED.category_pt,
         category_en = EXCLUDED.category_en,
-        weight_g    = EXCLUDED.weight_g,
-        photos_qty  = EXCLUDED.photos_qty
+        weight_g    = EXCLUDED.weight_g
     WHERE (dw.dim_product.category_pt, dw.dim_product.category_en,
-           dw.dim_product.weight_g, dw.dim_product.photos_qty)
+           dw.dim_product.weight_g)
           IS DISTINCT FROM
           (EXCLUDED.category_pt, EXCLUDED.category_en,
-           EXCLUDED.weight_g, EXCLUDED.photos_qty);
+           EXCLUDED.weight_g);
 
     -- dim_payment_type: the key is not IDENTITY, so a NEW type gets MAX(key) + 1, + 2 ...
     -- Existing types keep their key. Only payment_type exists, so nothing to update.
